@@ -1,0 +1,348 @@
+{
+  "name": "solo-0177-root-circuit",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "arc",
+      "responsibility": "Arc",
+      "path": "rootcircuit/arc.py"
+    },
+    {
+      "id": "graph",
+      "responsibility": "ArcGraph、graph",
+      "path": "rootcircuit/graph.py"
+    },
+    {
+      "id": "masks",
+      "responsibility": "ArcMask、restrict",
+      "path": "rootcircuit/masks.py"
+    },
+    {
+      "id": "reachability",
+      "responsibility": "reachable",
+      "path": "rootcircuit/reachability.py"
+    },
+    {
+      "id": "feasible",
+      "responsibility": "Feasible、feasibility",
+      "path": "rootcircuit/feasible.py"
+    },
+    {
+      "id": "problem",
+      "responsibility": "require_feasible",
+      "path": "rootcircuit/problem.py"
+    },
+    {
+      "id": "indirect",
+      "responsibility": "WorkingArc、working",
+      "path": "rootcircuit/indirect.py"
+    },
+    {
+      "id": "incoming",
+      "responsibility": "best_incoming",
+      "path": "rootcircuit/incoming.py"
+    },
+    {
+      "id": "cycles",
+      "responsibility": "first_cycle",
+      "path": "rootcircuit/cycles.py"
+    },
+    {
+      "id": "contraction",
+      "responsibility": "contract",
+      "path": "rootcircuit/contraction.py"
+    },
+    {
+      "id": "expansion",
+      "responsibility": "expand",
+      "path": "rootcircuit/expansion.py"
+    },
+    {
+      "id": "edmonds",
+      "responsibility": "edmonds",
+      "path": "rootcircuit/edmonds.py"
+    },
+    {
+      "id": "tree",
+      "responsibility": "Tree、tree",
+      "path": "rootcircuit/tree.py"
+    },
+    {
+      "id": "decoder",
+      "responsibility": "decode",
+      "path": "rootcircuit/decoder.py"
+    },
+    {
+      "id": "validation",
+      "responsibility": "valid_tree",
+      "path": "rootcircuit/validation.py"
+    },
+    {
+      "id": "enumeration",
+      "responsibility": "enumerate_trees",
+      "path": "rootcircuit/enumeration.py"
+    },
+    {
+      "id": "arcweights",
+      "responsibility": "weights",
+      "path": "rootcircuit/arcweights.py"
+    },
+    {
+      "id": "laplacian",
+      "responsibility": "laplacian",
+      "path": "rootcircuit/laplacian.py"
+    },
+    {
+      "id": "elimination",
+      "responsibility": "det_inverse",
+      "path": "rootcircuit/elimination.py"
+    },
+    {
+      "id": "marginals",
+      "responsibility": "arc_marginals",
+      "path": "rootcircuit/marginals.py"
+    },
+    {
+      "id": "partition",
+      "responsibility": "Distribution、partition",
+      "path": "rootcircuit/partition.py"
+    },
+    {
+      "id": "oracle",
+      "responsibility": "enumerate_distribution",
+      "path": "rootcircuit/oracle.py"
+    },
+    {
+      "id": "entropy",
+      "responsibility": "entropy",
+      "path": "rootcircuit/entropy.py"
+    },
+    {
+      "id": "forcing",
+      "responsibility": "arc_regret",
+      "path": "rootcircuit/forcing.py"
+    },
+    {
+      "id": "contrast",
+      "responsibility": "compare_masks",
+      "path": "rootcircuit/contrast.py"
+    },
+    {
+      "id": "balanced",
+      "responsibility": "marginal_balance",
+      "path": "rootcircuit/balanced.py"
+    },
+    {
+      "id": "evaluation",
+      "responsibility": "edge_accuracy",
+      "path": "rootcircuit/evaluation.py"
+    },
+    {
+      "id": "consensus",
+      "responsibility": "consensus",
+      "path": "rootcircuit/consensus.py"
+    },
+    {
+      "id": "root_partition",
+      "responsibility": "root_partitions",
+      "path": "rootcircuit/root_partition.py"
+    },
+    {
+      "id": "removal",
+      "responsibility": "removal_losses",
+      "path": "rootcircuit/removal.py"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "decode",
+      "name": "有环贪心候选的整树解码",
+      "entry": "examples.workflows.demo_decode",
+      "module_ids": [
+        "decoder",
+        "edmonds",
+        "cycles",
+        "contraction",
+        "expansion"
+      ],
+      "steps": [
+        "运行确定性场景并核对有环贪心候选的整树解码",
+        "验证非法或受限输入。根不可达时拒绝解码"
+      ],
+      "success": "收缩入弧环并恢复全局最高分可达树",
+      "failure": "根不可达时拒绝解码",
+      "verification": "python3 -m examples.workflows decode"
+    },
+    {
+      "id": "forced",
+      "name": "锁定入弧的可行性",
+      "entry": "examples.workflows.demo_forced",
+      "module_ids": [
+        "forcing",
+        "masks",
+        "feasible",
+        "decoder"
+      ],
+      "steps": [
+        "运行确定性场景并核对锁定入弧的可行性",
+        "验证非法或受限输入。互锁成环报告断开"
+      ],
+      "success": "强制替代入弧后解码树有效且返回损失",
+      "failure": "互锁成环报告断开",
+      "verification": "python3 -m examples.workflows forced"
+    },
+    {
+      "id": "matrix",
+      "name": "矩阵树配分和枚举校对",
+      "entry": "examples.workflows.demo_matrix",
+      "module_ids": [
+        "partition",
+        "arcweights",
+        "laplacian",
+        "elimination",
+        "oracle"
+      ],
+      "steps": [
+        "运行确定性场景并核对矩阵树配分和枚举校对",
+        "验证非法或受限输入。超出支持分数跨度拒绝概率求解"
+      ],
+      "success": "分区与全部边缘概率符合小图穷举",
+      "failure": "超出支持分数跨度拒绝概率求解",
+      "verification": "python3 -m examples.workflows matrix"
+    },
+    {
+      "id": "conditioned",
+      "name": "被禁弧与边缘概率归一",
+      "entry": "examples.workflows.demo_conditioned",
+      "module_ids": [
+        "masks",
+        "partition",
+        "marginals",
+        "balanced"
+      ],
+      "steps": [
+        "运行确定性场景并核对被禁弧与边缘概率归一",
+        "验证非法或受限输入。同弧既强制又禁止时拒绝"
+      ],
+      "success": "强制边缘为一且每非根入弧质量为一",
+      "failure": "同弧既强制又禁止时拒绝",
+      "verification": "python3 -m examples.workflows conditioned"
+    },
+    {
+      "id": "contrast",
+      "name": "约束前后的全局质量变化",
+      "entry": "examples.workflows.demo_contrast",
+      "module_ids": [
+        "contrast",
+        "decoder",
+        "partition",
+        "entropy"
+      ],
+      "steps": [
+        "运行确定性场景并核对约束前后的全局质量变化",
+        "验证非法或受限输入。移除全部出根弧触发断开"
+      ],
+      "success": "禁止根弧后质量下降且整树重组",
+      "failure": "移除全部出根弧触发断开",
+      "verification": "python3 -m examples.workflows contrast"
+    },
+    {
+      "id": "consensus",
+      "name": "以期望正确弧数选择整树",
+      "entry": "examples.workflows.demo_consensus",
+      "module_ids": [
+        "consensus",
+        "partition",
+        "decoder",
+        "validation"
+      ],
+      "steps": [
+        "运行确定性场景并核对以期望正确弧数选择整树",
+        "验证非法或受限输入。强制入弧形成断开的环时拒绝"
+      ],
+      "success": "返回全树约束下期望正确数最优解",
+      "failure": "强制入弧形成断开的环时拒绝",
+      "verification": "python3 -m examples.workflows consensus"
+    },
+    {
+      "id": "sensitivity",
+      "name": "逐条移除已选弧",
+      "entry": "examples.workflows.demo_sensitivity",
+      "module_ids": [
+        "removal",
+        "feasible",
+        "masks",
+        "decoder"
+      ],
+      "steps": [
+        "运行确定性场景并核对逐条移除已选弧",
+        "验证非法或受限输入。错误弧标识被拒绝"
+      ],
+      "success": "识别无法替代的必经根边与可替代边",
+      "failure": "错误弧标识被拒绝",
+      "verification": "python3 -m examples.workflows sensitivity"
+    },
+    {
+      "id": "root",
+      "name": "同一弧表的多根配分",
+      "entry": "examples.workflows.demo_root",
+      "module_ids": [
+        "root_partition",
+        "graph",
+        "partition",
+        "laplacian"
+      ],
+      "steps": [
+        "运行确定性场景并核对同一弧表的多根配分",
+        "验证非法或受限输入。存在不可达根时明确失败"
+      ],
+      "success": "等权完全有向图各根配分相同",
+      "failure": "存在不可达根时明确失败",
+      "verification": "python3 -m examples.workflows root"
+    },
+    {
+      "id": "accuracy",
+      "name": "有约束结构的边准确率",
+      "entry": "examples.workflows.demo_accuracy",
+      "module_ids": [
+        "evaluation",
+        "decoder",
+        "tree",
+        "masks"
+      ],
+      "steps": [
+        "运行确定性场景并核对有约束结构的边准确率",
+        "验证非法或受限输入。目标节点集合不一致时拒绝对比"
+      ],
+      "success": "同一目标集合比较改变的入弧",
+      "failure": "目标节点集合不一致时拒绝对比",
+      "verification": "python3 -m examples.workflows accuracy"
+    },
+    {
+      "id": "entropy",
+      "name": "单树分布与不确定性",
+      "entry": "examples.workflows.demo_entropy",
+      "module_ids": [
+        "entropy",
+        "partition",
+        "oracle",
+        "decoder"
+      ],
+      "steps": [
+        "运行确定性场景并核对单树分布与不确定性",
+        "验证非法或受限输入。枚举工作量不足时拒绝"
+      ],
+      "success": "唯一合法树的熵严格接近零",
+      "failure": "枚举工作量不足时拒绝",
+      "verification": "python3 -m examples.workflows entropy"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "全图可达性",
+      "强制和禁止弧",
+      "环收缩的分数修正",
+      "边缘概率总和"
+    ]
+  }
+}

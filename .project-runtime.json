@@ -1,0 +1,52 @@
+{
+  "project_shape": "library",
+  "language": "Python",
+  "runtime": "Python 3.11.2",
+  "source_extensions": [
+    ".py"
+  ],
+  "build_command": "python3 -m compileall -q rootcircuit examples",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "decode",
+      "command": "python3 -m examples.workflows decode"
+    },
+    {
+      "workflow_id": "forced",
+      "command": "python3 -m examples.workflows forced"
+    },
+    {
+      "workflow_id": "matrix",
+      "command": "python3 -m examples.workflows matrix"
+    },
+    {
+      "workflow_id": "conditioned",
+      "command": "python3 -m examples.workflows conditioned"
+    },
+    {
+      "workflow_id": "contrast",
+      "command": "python3 -m examples.workflows contrast"
+    },
+    {
+      "workflow_id": "consensus",
+      "command": "python3 -m examples.workflows consensus"
+    },
+    {
+      "workflow_id": "sensitivity",
+      "command": "python3 -m examples.workflows sensitivity"
+    },
+    {
+      "workflow_id": "root",
+      "command": "python3 -m examples.workflows root"
+    },
+    {
+      "workflow_id": "accuracy",
+      "command": "python3 -m examples.workflows accuracy"
+    },
+    {
+      "workflow_id": "entropy",
+      "command": "python3 -m examples.workflows entropy"
+    }
+  ]
+}
