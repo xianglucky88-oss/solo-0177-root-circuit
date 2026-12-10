@@ -20,6 +20,8 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 
 通过 `import rootcircuit` 使用库。公开入口为 `marginal_balance`、`consensus`、`compare_masks`、`decode`、`entropy`、`enumerate_trees`、`edge_accuracy`、`feasibility`、`arc_regret`、`graph`、`ArcMask`、`enumerate_distribution`、`partition`、`removal_losses`、`root_partitions`、`valid_tree`。
 
+`ranked_trees` 在约束后验中用互斥区域枚举不同生成树，支持限制 MAP 求解次数及读取前缀之外的概率质量。
+
 | 演示 | 场景 | 正常行为 | 边界行为 |
 | --- | --- | --- | --- |
 | `decode` | 有环贪心候选的整树解码 | 收缩入弧环并恢复全局最高分可达树 | 根不可达时拒绝解码 |
@@ -32,5 +34,6 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 | `root` | 同一弧表的多根配分 | 等权完全有向图各根配分相同 | 存在不可达根时明确失败 |
 | `accuracy` | 有约束结构的边准确率 | 同一目标集合比较改变的入弧 | 目标节点集合不一致时拒绝对比 |
 | `entropy` | 单树分布与不确定性 | 唯一合法树的熵严格接近零 | 枚举工作量不足时拒绝 |
+| `ranked_trees` | 带质量核对的多树搜索 | 在整树分数顺序下列出前缀及其遗漏质量 | 求解预算截止返回仍未枚举树的分数上界 |
 
 运行单项时把 `all` 换为表中的演示名。输入约束及模块职责见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。

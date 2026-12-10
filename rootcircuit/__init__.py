@@ -15,3 +15,4 @@ from .partition import partition
 from .removal import removal_losses
 from .root_partition import root_partitions
 from .validation import valid_tree
+from .ranked import ranked_trees

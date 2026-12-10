@@ -119,7 +119,23 @@ def demo_entropy():
     return {'entropy': entropy(g, p), 'score': decode(g).score}
 
 
+def demo_ranked_trees():
+    from math import exp, isclose
+    from rootcircuit import graph, ranked_trees
+
+    arcs = graph(3, 0, [(0, 1, 0), (0, 2, 0), (1, 2, 2), (2, 1, 1)])
+    result = ranked_trees(arcs, count=2, measure_mass=True)
+    assert [tree.score for tree in result.trees] == [2, 1]
+    assert isclose(result.omitted_mass, 1 / (1 + exp(1) + exp(2)))
+    stopped = ranked_trees(arcs, count=3, max_solves=1)
+    assert stopped.status == 'budget_exhausted' and stopped.next_score_upper_bound == 2
+    assert stopped.trees == result.trees[:1]
+    full = ranked_trees(arcs, count=4)
+    assert full.status == 'complete' and [tree.score for tree in full.trees] == [2, 1, 0]
+
+
 DEMOS = {
+    'ranked_trees': demo_ranked_trees,
     'decode': demo_decode,
     'forced': demo_forced,
     'matrix': demo_matrix,

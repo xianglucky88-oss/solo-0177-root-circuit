@@ -151,6 +151,16 @@
       "id": "removal",
       "responsibility": "removal_losses",
       "path": "rootcircuit/removal.py"
+    },
+    {
+      "id": "tree_regions",
+      "responsibility": "约束区域划分及树搜索的精确分数",
+      "path": "rootcircuit/tree_regions.py"
+    },
+    {
+      "id": "ranked",
+      "responsibility": "有预算的多树枚举与遗漏概率质量",
+      "path": "rootcircuit/ranked.py"
     }
   ],
   "workflows": [
@@ -335,6 +345,24 @@
       "success": "唯一合法树的熵严格接近零",
       "failure": "枚举工作量不足时拒绝",
       "verification": "python3 -m examples.workflows entropy"
+    },
+    {
+      "id": "ranked_trees",
+      "name": "带质量核对的多树搜索",
+      "entry": "examples.workflows.demo_ranked_trees",
+      "module_ids": [
+        "tree_regions",
+        "ranked",
+        "decoder",
+        "partition"
+      ],
+      "steps": [
+        "在整树分数顺序下列出前缀及其遗漏质量",
+        "求解预算截止返回仍未枚举树的分数上界"
+      ],
+      "success": "在整树分数顺序下列出前缀及其遗漏质量",
+      "failure": "求解预算截止返回仍未枚举树的分数上界",
+      "verification": "python3 -m examples.workflows ranked_trees"
     }
   ],
   "complexity": {
@@ -342,7 +370,9 @@
       "全图可达性",
       "强制和禁止弧",
       "环收缩的分数修正",
-      "边缘概率总和"
+      "边缘概率总和",
+      "约束区域划分及树搜索的精确分数",
+      "有预算的多树枚举与遗漏概率质量"
     ]
   }
 }
