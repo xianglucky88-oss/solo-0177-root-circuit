@@ -1,12 +1,11 @@
 """Budgeted k-best directed trees with certified prefix and optional mass."""
 from dataclasses import dataclass
-from decimal import Decimal, localcontext
 from fractions import Fraction
 from heapq import heappop, heappush
 from itertools import count as serial_numbers
 
 from .masks import ArcMask
-from .partition import log_normalizer_decimal
+from .partition import HIGH_PRECISION, _decimal_context, log_normalizer_decimal
 from .tree import Tree
 from .tree_regions import alternatives, best_in_region
 
@@ -21,13 +20,39 @@ class RankedTrees:
     omitted_mass: float | None
 
 
+def _fraction_decimal(value):
+    from decimal import Decimal
+    return Decimal(value.numerator) / Decimal(value.denominator)
+
+
 def _mass(log_normalizer, scores):
-    with localcontext() as context:
-        context.prec = 256
-        probabilities = ((Decimal(score.numerator) / Decimal(score.denominator) - log_normalizer).exp()
-                         for score in scores)
-        captured = min(Decimal(1), sum(probabilities, Decimal(0)))
-        return float(captured), float(1 - captured)
+    """Return ``(captured_mass, omitted_mass)`` as double-precision floats.
+
+    The log normalizer covers every legal tree, while ``scores`` are the exact
+    rational scores of the emitted prefix in descending order (the first one is
+    the global MAP tree).  All relative weights are formed around the prefix
+    maximum before subtraction, so a residual as small as the double-precision
+    subnormal boundary survives instead of being cancelled inside ``1 - captured``
+    at ordinary precision.  Quantities below the float rounding boundary convert
+    to ``0.0`` by ordinary nearest-even rounding.
+    """
+    from decimal import Decimal
+
+    with _decimal_context(HIGH_PRECISION):
+        top = _fraction_decimal(scores[0])
+        prefix_terms = [(_fraction_decimal(score) - top).exp() for score in scores]
+        prefix_volume = sum(prefix_terms, Decimal(0))
+        total_log_relative = log_normalizer - top
+        # C = prefix_volume / exp(total_log_relative), evaluated in log space.
+        captured = (prefix_volume.ln() - total_log_relative).exp()
+        if captured > 1:
+            captured = Decimal(1)
+        elif captured < 0:
+            captured = Decimal(0)
+        omitted = Decimal(1) - captured
+        if omitted < 0:
+            omitted = Decimal(0)
+        return float(captured), float(omitted)
 
 
 def ranked_trees(graph, mask=ArcMask(), *, count=5, max_solves=1_000, measure_mass=False):
@@ -35,7 +60,8 @@ def ranked_trees(graph, mask=ArcMask(), *, count=5, max_solves=1_000, measure_ma
 
     Unsolved regions inherit their parent's best score as an upper bound.
     ``max_solves`` counts constrained MAP solves, including infeasible regions.
-    Optional mass uses the existing matrix-tree normalizer and its input bounds.
+    Optional mass uses the existing matrix-tree normalizer and its input bounds
+    (at most 32 nodes and the graph's arc-score absolute limit).
     """
     if (type(count) is not int or not 1 <= count <= 256
             or type(max_solves) is not int or not 1 <= max_solves <= 10_000):

@@ -44,8 +44,14 @@ def demo_matrix():
     direct, exact = partition(g), enumerate_distribution(g)
     assert abs(direct.log_normalizer - exact.log_normalizer) < 1e-11
     assert max(abs(exact.marginals[k] - v) for k, v in direct.marginals.items()) < 1e-11
+    # Large score gaps between candidates at one destination stay solvable:
+    # the weak alternative is simply assigned its correctly rounded tiny mass.
+    gap_graph = graph(3, 0, ((0, 1, 40), (2, 1, 0), (0, 2, 0)))
+    gap_distribution = partition(gap_graph)
+    assert 0.0 < gap_distribution.marginals[(2, 1)] < 1e-12
+    assert gap_distribution.marginals[(0, 1)] == 1.0 - gap_distribution.marginals[(2, 1)]
     with rejected():
-        partition(graph(3, 0, ((0, 1, 40), (2, 1, 0), (0, 2, 0))))
+        partition(graph(33, 0, ()))
     return {'log_z': direct.log_normalizer, 'trees': len(tuple(enumerate_trees(g)))}
 
 
