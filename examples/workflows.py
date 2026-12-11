@@ -1,5 +1,6 @@
 """Deterministic demonstrations through the public APIs."""
 from contextlib import contextmanager
+from math import isclose
 from rootcircuit import *
 
 
@@ -44,9 +45,17 @@ def demo_matrix():
     direct, exact = partition(g), enumerate_distribution(g)
     assert abs(direct.log_normalizer - exact.log_normalizer) < 1e-11
     assert max(abs(exact.marginals[k] - v) for k, v in direct.marginals.items()) < 1e-11
-    with rejected():
-        partition(graph(3, 0, ((0, 1, 40), (2, 1, 0), (0, 2, 0))))
-    return {'log_z': direct.log_normalizer, 'trees': len(tuple(enumerate_trees(g)))}
+    # A wide per-destination score gap is a legal input: the distribution is still
+    # solved and the tiny competing marginal is retained rather than rejected or
+    # flattened to zero.
+    wide = graph(3, 0, ((0, 1, 40), (2, 1, 0), (0, 2, 0)))
+    spread = partition(wide)
+    reference = enumerate_distribution(wide)
+    assert isclose(spread.log_normalizer, reference.log_normalizer, abs_tol=1e-10)
+    assert spread.marginals[(2, 1)] > 0
+    assert isclose(spread.marginals[(2, 1)], reference.marginals[(2, 1)], rel_tol=1e-12)
+    return {'log_z': direct.log_normalizer, 'trees': len(tuple(enumerate_trees(g))),
+            'weak_marginal': spread.marginals[(2, 1)]}
 
 
 def demo_conditioned():
@@ -64,6 +73,14 @@ def demo_contrast():
     g = example()
     report = compare_masks(g, right=ArcMask(forbidden=frozenset({(0, 1)})))
     assert report['lost'] and report['log_mass_delta'] < 0 and report['score_delta'] < 0
+    # Forbidding only a very low-probability candidate leaves the MAP tree intact, but
+    # the total legal-tree mass still drops. The high-precision delta must surface the
+    # small change instead of reporting zero.
+    gentle = graph(3, 0, ((0, 1, 0), (2, 1, -30), (0, 2, 0), (1, 2, 0)))
+    before = decode(gentle)
+    subtle = compare_masks(gentle, right=ArcMask(forbidden=frozenset({(2, 1)})))
+    assert decode(gentle, ArcMask(forbidden=frozenset({(2, 1)}))).signature == before.signature
+    assert subtle['log_mass_delta'] < 0
     with rejected():
         compare_masks(g, right=ArcMask(forbidden=frozenset(a[:2] for a in ARCS if a[0] == 0)))
     return report
@@ -120,18 +137,34 @@ def demo_entropy():
 
 
 def demo_ranked_trees():
-    from math import exp, isclose
+    from math import exp
     from rootcircuit import graph, ranked_trees
 
     arcs = graph(3, 0, [(0, 1, 0), (0, 2, 0), (1, 2, 2), (2, 1, 1)])
     result = ranked_trees(arcs, count=2, measure_mass=True)
     assert [tree.score for tree in result.trees] == [2, 1]
     assert isclose(result.omitted_mass, 1 / (1 + exp(1) + exp(2)))
+    assert result.mass_exhausted is False
     stopped = ranked_trees(arcs, count=3, max_solves=1)
     assert stopped.status == 'budget_exhausted' and stopped.next_score_upper_bound == 2
     assert stopped.trees == result.trees[:1]
     full = ranked_trees(arcs, count=4)
     assert full.status == 'complete' and [tree.score for tree in full.trees] == [2, 1, 0]
+    # Listing every legal tree reports an exactly zero tail marked as exhausted,
+    # distinct from a merely rounded-away residual.
+    enumerated = ranked_trees(arcs, count=4, measure_mass=True)
+    assert enumerated.status == 'complete'
+    assert enumerated.mass_exhausted is True and enumerated.omitted_mass == 0.0
+    # With a dominant tree and an extremely weak alternative, the prefix captures
+    # essentially all float-visible mass while legal trees still remain: the tail can
+    # display as zero without being claimed exhausted.
+    skewed = graph(3, 0, [(0, 1, 0), (0, 2, 0), (1, 2, 0), (2, 1, -800)])
+    probe = ranked_trees(skewed, count=1, measure_mass=True)
+    assert probe.status != 'complete' and probe.mass_exhausted is False
+    assert probe.omitted_mass >= 0.0
+    return {'omitted_mass': result.omitted_mass,
+            'exhausted': enumerated.mass_exhausted,
+            'residual_tail': probe.omitted_mass}
 
 
 DEMOS = {
