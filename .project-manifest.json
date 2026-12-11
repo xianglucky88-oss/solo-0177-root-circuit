@@ -161,6 +161,16 @@
       "id": "ranked",
       "responsibility": "有预算的多树枚举与遗漏概率质量",
       "path": "rootcircuit/ranked.py"
+    },
+    {
+      "id": "versions",
+      "responsibility": "VersionRecords、TreeWeight、VersionSummary、score_version、exact_score",
+      "path": "rootcircuit/versions.py"
+    },
+    {
+      "id": "paired",
+      "responsibility": "PairedPrediction、TreePair、PairedReport、paired_prediction、sample_pairs",
+      "path": "rootcircuit/paired.py"
     }
   ],
   "workflows": [
@@ -363,6 +373,24 @@
       "success": "在整树分数顺序下列出前缀及其遗漏质量",
       "failure": "求解预算截止返回仍未枚举树的分数上界",
       "verification": "python3 -m examples.workflows ranked_trees"
+    },
+    {
+      "id": "paired",
+      "name": "两版打分配对预测",
+      "entry": "examples.workflows.demo_paired",
+      "module_ids": [
+        "versions",
+        "paired",
+        "enumeration",
+        "graph"
+      ],
+      "steps": [
+        "在两版各自允许的弧上配对抽样并分开报告理论/观测换树率",
+        "未收齐版本待定；无合法树的版本只令该图不可比"
+      ],
+      "success": "每个抽样号返回一对树且观测分母按去重编号核对",
+      "failure": "任一无合法树只令该图不可比",
+      "verification": "python3 -m examples.workflows paired"
     }
   ],
   "complexity": {

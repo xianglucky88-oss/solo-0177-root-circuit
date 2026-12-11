@@ -134,7 +134,45 @@ def demo_ranked_trees():
     assert full.status == 'complete' and [tree.score for tree in full.trees] == [2, 1, 0]
 
 
+def demo_paired():
+    from decimal import Decimal
+    from rootcircuit import paired_prediction, sample_pairs
+    old = ARCS
+    new = tuple((s, t, c + (0.75 if (s, t) == (2, 1) else 0.0))
+                for s, t, c in ARCS)
+    predictor = paired_prediction((4, 0), old, new, seed=17)
+    assert predictor.status == 'comparable'
+    assert 0 <= predictor.theoretical_switch_rate <= 1
+    first = sample_pairs(predictor, [4, 1, 2])
+    again = sample_pairs(predictor, [2, 1, 4, 4, 1])
+    assert {p.number: p.signatures for p in first.pairs} == {
+        p.number: p.signatures for p in again.pairs}
+    assert again.report['claimed'] == 3
+    assert again.report['theoretical_switch_rate'] == first.report[
+        'theoretical_switch_rate']
+    # Float tree scores can tie while the exact records still distinguish them.
+    tied = [(0, 1, '0.1'), (1, 2, '0.2'), (0, 2, '0.30000000000000004'),
+            (2, 1, '0.0')]
+    from rootcircuit import VersionRecords
+    version = VersionRecords(3, 0)
+    version.add('packet', tied)
+    version.seal()
+    assert version.exact_tree_score(((0, 1), (1, 2))) != version.exact_tree_score(
+        ((2, 1), (0, 2)))
+    # An unfinished version keeps the pair pending; a tree-less one is incomparable.
+    pending = VersionRecords(4, 0, expected_shards=('head', 'tail'))
+    pending.add('head', [r for r in ARCS if r[0] == 0])
+    waiting = paired_prediction((4, 0), pending, new)
+    assert waiting.status == 'pending'
+    from rootcircuit import score_version
+    broken = paired_prediction((3, 0), [(0, 1, 1), (1, 2, 1)], [(0, 1, 1)])
+    assert broken.status == 'incomparable'
+    return {'theoretical': predictor.theoretical_switch_rate,
+            'observed': again.report['observed_switch_rate']}
+
+
 DEMOS = {
+    'paired': demo_paired,
     'ranked_trees': demo_ranked_trees,
     'decode': demo_decode,
     'forced': demo_forced,

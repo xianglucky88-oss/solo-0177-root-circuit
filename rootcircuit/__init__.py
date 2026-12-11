@@ -16,3 +16,15 @@ from .removal import removal_losses
 from .root_partition import root_partitions
 from .validation import valid_tree
 from .ranked import ranked_trees
+from .versions import VersionRecords, VersionSummary, TreeWeight, score_version
+from .paired import (
+    PairedPrediction,
+    PairedReport,
+    TreePair,
+    paired_prediction,
+    paired_predict,
+    pair_predictions,
+    sample_numbers,
+    sample_pairs,
+    sample_trees,
+)

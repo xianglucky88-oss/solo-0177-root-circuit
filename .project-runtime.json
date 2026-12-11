@@ -51,6 +51,10 @@
     {
       "workflow_id": "ranked_trees",
       "command": "python3 -m examples.workflows ranked_trees"
+    },
+    {
+      "workflow_id": "paired",
+      "command": "python3 -m examples.workflows paired"
     }
   ]
 }
